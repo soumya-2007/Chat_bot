@@ -1,0 +1,3 @@
+# Redirects for Netlify to Proxy API calls to Render
+# Replace [YOUR_RENDER_BACKEND_URL] with your actual Render URL (e.g., https://my-app.onrender.com)
+/api/*  [YOUR_RENDER_BACKEND_URL]/api/:splat  200
