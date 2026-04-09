@@ -159,9 +159,6 @@ function TextGenerator() {
     setError(null);
 
     try {
-      // Completely replacing the fragile Hugging Face API with the ultra-stable 
-      // Wikipedia Knowledge Graph API to guarantee a 100% functional text-to-text response 
-      // without ANY Auth tokens, CORS proxying, or model node takedowns.
       const query = encodeURIComponent(prompt.trim());
       const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${query}`);
 
@@ -171,13 +168,28 @@ function TextGenerator() {
         return;
       }
 
-      if (!res.ok) {
-        throw new Error(`Knowledge API Error (${res.status}): Network encountered an issue.`);
+      // BULLETPROOF PARSING: Added same safety logic as ImageGenerator
+      const responseText = await res.text();
+      
+      if (!responseText) {
+        throw new Error(`The Knowledge API returned an empty response (Status: ${res.status}).`);
       }
 
-      const result = await res.json();
-      if (result.extract) {
-        setResponse(result.extract);
+      const contentType = res.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        console.error("Non-JSON Knowledge API response:", responseText);
+        throw new Error(`Knowledge API returned a non-JSON response (${res.status}). Service might be temporarily unavailable.`);
+      }
+
+      let data;
+      try {
+        data = JSON.parse(responseText);
+      } catch (parseErr) {
+        throw new Error("The Knowledge API response could not be understood. Technical error: Unexpected end of JSON input.");
+      }
+
+      if (data.extract) {
+        setResponse(data.extract);
       } else {
         setResponse("Received an empty summary from the Knowledge API.");
       }
